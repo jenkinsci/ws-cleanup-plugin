@@ -70,6 +70,7 @@ pipeline {
                     deleteDirs: true,
                     disableDeferredWipeout: true,
                     notFailBuild: true,
+                    // externalDelete: 'shred -u %s', // optional, see "External deletion command" below
                     patterns: [[pattern: '.gitignore', type: 'INCLUDE'],
                                [pattern: '.propsfile', type: 'EXCLUDE']])
         }
@@ -135,6 +136,29 @@ Patterns are applied only on files; if you want to apply them also on directorie
 WARNING: The directory is deleted with all its contents. If the directory matches the include pattern, everything in the directory will be deleted regardless as to whether some files in the directory match the exclude pattern.
 
 See the documentation for the Ant https://ant.apache.org/manual/api/org/apache/tools/ant/DirectoryScanner.html[`DirectoryScanner`] class for examples of patterns.
+
+=== External deletion command
+
+By default the plugin deletes files itself.
+You can instead have it run an external program for every file and directory it deletes, for example to unlock files on Windows or to overwrite them before deletion.
+Set the `externalDelete` parameter of the `cleanWs` step, or the **External Deletion Command** field (under **Advanced**) of the Freestyle build wrapper and post-build step:
+
+[source,groovy]
+----
+cleanWs externalDelete: 'shred -u %s'
+----
+
+`%s` is replaced with the quoted path of the file or directory to delete.
+If the command does not contain `%s`, the path is appended to the end of the command.
+The command runs on the agent that holds the workspace, once per path, so make sure the program is available there.
+A command that exits with a non-zero code is reported in the build log.
+
+On Freestyle jobs, when the node has environment variables configured (**Environment variables** in the node properties), the value is looked up as the _name_ of one of those variables, and that variable's value is used as the command.
+If none of the node's variables has that name, the default deletion is used on that node.
+This lets you give different nodes different deletion commands.
+
+Setting an external command disables deferred wipeout (see below).
+The inline help of the field in the Pipeline Syntax snippet generator has more examples.
 
 === Deferred wipeout
 
